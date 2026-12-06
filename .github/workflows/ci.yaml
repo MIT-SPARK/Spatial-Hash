@@ -2,48 +2,83 @@
 name: 'Spatial Hash: Build and Test'
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
   pull_request:
-    branches: [main]
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 2
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - name: Dependencies
-        run: sudo apt-get update && sudo apt install pipx
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install pre-commit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pipx
+          pipx install pre-commit
       - name: Lint
-        run: pipx install pre-commit && cd ${{github.workspace}} && pre-commit run --all-files
+        run: pre-commit run --all-files --show-diff-on-failure
+
   cmake:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - name: Dependencies
-        run: sudo apt-get update && sudo apt install libgtest-dev libeigen3-dev
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake libgtest-dev libeigen3-dev
       - name: Configure
-        run: cmake -B ${{github.workspace}}/build -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
+        run: cmake -S . -B build -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release
       - name: Build
-        run: cmake --build ${{github.workspace}}/build --config Release
+        run: cmake --build build --config Release
       - name: Test
-        working-directory: ${{github.workspace}}/build
-        run: ctest -C Release
+        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error
+
   ros2:
     runs-on: ubuntu-latest
     container: ros:jazzy-ros-base
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    env:
+      ROS_LOG_DIR: ${{ github.workspace }}/log/ros
     steps:
-      - uses: actions/checkout@v4
-        with: {path: src/spatial_hash}
-      - name: Dependencies
+      - uses: actions/checkout@v7
+        with:
+          path: src/spatial_hash
+          persist-credentials: false
+      - name: Install dependencies
         run: |
-          sudo apt-get update
-          rosdep update --rosdistro jazzy && rosdep install --rosdistro jazzy --from-paths src --ignore-src -r -y
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential cmake ccache libgtest-dev libeigen3-dev python3-colcon-common-extensions
       - name: Build
-        shell: bash
         run: |
           source /opt/ros/jazzy/setup.bash
-          colcon build --cmake-args --no-warn-unused-cli -DCMAKE_BUILD_TYPE=Release
+          mkdir -p "$ROS_LOG_DIR"
+          colcon build --packages-up-to spatial_hash --symlink-install \
+            --cmake-args -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+              -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+              -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+              -DBUILD_SHARED_LIBS=ON -DBUILD_TESTING=ON
       - name: Test
-        shell: bash
-        run: |-
-          source /opt/ros/jazzy/setup.bash
-          colcon test
+        run: |
+          source install/setup.bash
+          colcon test --packages-select spatial_hash --return-code-on-test-failure \
+            --event-handlers console_direct+ --ctest-args --output-on-failure --no-tests=error
+      - name: Report test results
+        if: ${{ always() }}
+        run: colcon test-result --test-result-base build/spatial_hash --verbose

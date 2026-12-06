@@ -40,10 +40,6 @@
 
 namespace spatial_hash {
 
-template <typename BlockT>
-BlockNeighborSearch<BlockT>::BlockNeighborSearch(const Layer<BlockT>& layer, size_t connectivity)
-    : NeighborSearch(connectivity), layer_(layer) {}
-
 template <typename IndexT>
 std::vector<IndexT> NeighborSearch::neighborIndices(const IndexT& index,
                                                     const bool include_self) const {
@@ -52,54 +48,6 @@ std::vector<IndexT> NeighborSearch::neighborIndices(const IndexT& index,
   neighbors.reserve(connectivity + offset);
   for (size_t i = offset; i <= connectivity; ++i) {
     neighbors.emplace_back(index + kNeighborOffsets.col(i).cast<typename IndexT::Scalar>());
-  }
-  return neighbors;
-}
-
-template <typename BlockT>
-std::vector<const BlockT*> BlockNeighborSearch<BlockT>::neighborBlocks(
-    const BlockIndex& block_index,
-    const bool include_self) const {
-  std::vector<const BlockT*> neighbors;
-  neighbors.reserve(static_cast<size_t>(connectivity) + static_cast<size_t>(include_self));
-  for (const auto& index : neighborIndices(block_index, include_self)) {
-    const auto block = layer_.getBlockPtr(index);
-    if (block) {
-      neighbors.push_back(block.get());
-    }
-  }
-
-  return neighbors;
-}
-
-template <typename BlockT>
-VoxelNeighborSearch<BlockT>::VoxelNeighborSearch(const VoxelLayer<BlockT>& layer,
-                                                 size_t connectivity)
-    : NeighborSearch(connectivity), layer_(layer) {}
-
-template <typename BlockT>
-std::vector<VoxelKey> VoxelNeighborSearch<BlockT>::neighborKeys(const VoxelKey& key,
-                                                                const bool include_self) const {
-  std::vector<VoxelKey> neighbors;
-  neighbors.reserve(static_cast<size_t>(connectivity) + static_cast<size_t>(include_self));
-  for (const auto& neighbor_index :
-       neighborIndices(globalIndexFromKey(key, layer_.voxels_per_side), include_self)) {
-    neighbors.push_back(keyFromGlobalIndex(neighbor_index, layer_.voxels_per_side));
-  }
-  return neighbors;
-}
-
-template <typename BlockT>
-std::vector<const typename VoxelNeighborSearch<BlockT>::VoxelType*>
-VoxelNeighborSearch<BlockT>::neighborVoxels(const GlobalIndex& index,
-                                            const bool include_self) const {
-  std::vector<const VoxelType*> neighbors;
-  neighbors.reserve(static_cast<size_t>(connectivity) + static_cast<size_t>(include_self));
-  for (const auto& neighbor_index : neighborIndices(index, include_self)) {
-    const auto voxel = layer_.getVoxelPtr(neighbor_index);
-    if (voxel) {
-      neighbors.push_back(voxel);
-    }
   }
   return neighbors;
 }

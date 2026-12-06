@@ -6,6 +6,7 @@ A minimal library for spatial data structures based on voxel-block-hashing.
 ## Table of contents
 - [Credits](#credits)
 - [Installation](#installation)
+- [Neighbor search](#neighbor-search)
 
 ## Credits
 This library was inspired by data structures used in [voxblox](https://github.com/ethz-asl/voxblox).
@@ -55,3 +56,17 @@ Invalid grid resolutions, voxel dimensions, and neighbor connectivity throw
 `std::domain_error`. Accessing an unallocated block with `getBlock` throws
 `std::out_of_range`; use the nullable lookup when a missing block is expected.
 This development version no longer links or exports glog.
+
+## Neighbor search
+
+Use `NeighborSearch` to find adjacent grid indices:
+
+```cpp
+#include <spatial_hash/neighbor_utils.h>
+
+auto neighbors = spatial_hash::NeighborSearch(6).neighborIndices(
+    spatial_hash::Index::Zero().eval());
+```
+
+For searches over allocated blocks or voxels, include `spatial_hash/block_neighbor_search.h` or `spatial_hash/voxel_neighbor_search.h`, respectively.
+These provide `BlockNeighborSearch<BlockT>` and `VoxelNeighborSearch<BlockT>` for your layer's block type.

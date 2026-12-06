@@ -36,7 +36,10 @@
 #include <stdexcept>
 
 #include <gtest/gtest.h>
+#include <spatial_hash/block_neighbor_search.h>
 #include <spatial_hash/neighbor_utils.h>
+#include <spatial_hash/voxel_layer.h>
+#include <spatial_hash/voxel_neighbor_search.h>
 
 namespace spatial_hash {
 
