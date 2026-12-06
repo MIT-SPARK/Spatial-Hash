@@ -39,6 +39,19 @@
 
 namespace spatial_hash {
 
+namespace {
+int floorDivide(int value, int divisor) {
+  const auto quotient = value / divisor;
+  const auto remainder = value % divisor;
+  return quotient - (remainder < 0 ? 1 : 0);
+}
+
+int positiveRemainder(int value, int divisor) {
+  const auto remainder = value % divisor;
+  return remainder < 0 ? remainder + divisor : remainder;
+}
+}  // namespace
+
 namespace detail {
 void validateVoxelSize(float voxel_size) {
   if (!std::isfinite(voxel_size) || voxel_size <= 0.0f) {
@@ -49,16 +62,18 @@ void validateVoxelSize(float voxel_size) {
 
 BlockIndex blockIndexFromGlobalIndex(const GlobalIndex& global_index,
                                      const size_t voxels_per_side) {
-  return BlockIndex(global_index.x() / voxels_per_side,
-                    global_index.y() / voxels_per_side,
-                    global_index.z() / voxels_per_side);
+  const auto size = static_cast<int>(voxels_per_side);
+  return {floorDivide(global_index.x(), size),
+          floorDivide(global_index.y(), size),
+          floorDivide(global_index.z(), size)};
 }
 
 VoxelIndex localIndexFromGlobalIndex(const GlobalIndex& global_index,
                                      const size_t voxels_per_side) {
-  return VoxelIndex(global_index.x() % voxels_per_side,
-                    global_index.y() % voxels_per_side,
-                    global_index.z() % voxels_per_side);
+  const auto size = static_cast<int>(voxels_per_side);
+  return {positiveRemainder(global_index.x(), size),
+          positiveRemainder(global_index.y(), size),
+          positiveRemainder(global_index.z(), size)};
 }
 
 GlobalIndex globalIndexFromLocalIndices(const BlockIndex& block_index,
