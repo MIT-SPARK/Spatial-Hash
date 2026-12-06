@@ -40,7 +40,7 @@
 namespace spatial_hash {
 
 namespace detail {
-float inverseVoxelSize(float voxel_size);
+void validateVoxelSize(float voxel_size);
 }  // namespace detail
 
 /**
@@ -141,8 +141,9 @@ struct Grid {
    * @brief Construct a grid with a fixed resolution.
    * @param voxel_size The width of a cell.
    */
-  explicit Grid(const float voxel_size)
-      : voxel_size(voxel_size), voxel_size_inv(detail::inverseVoxelSize(voxel_size)) {}
+  explicit Grid(const float voxel_size) : voxel_size(voxel_size), voxel_size_inv(1.f / voxel_size) {
+    detail::validateVoxelSize(voxel_size);
+  }
 
   Grid(const Grid& other) : voxel_size(other.voxel_size), voxel_size_inv(other.voxel_size_inv) {}
 
