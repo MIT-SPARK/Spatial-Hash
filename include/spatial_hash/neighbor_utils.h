@@ -37,9 +37,7 @@
 #include <utility>
 #include <vector>
 
-#include "spatial_hash/grid.h"
 #include "spatial_hash/types.h"
-#include "spatial_hash/voxel_layer.h"
 
 namespace spatial_hash {
 
@@ -65,81 +63,6 @@ struct NeighborSearch {
   // Neighbor offsets ordered for self->6->18->26 connectivity.
   static const Eigen::Matrix<int, 3, 27> kNeighborOffsets;
   void checkConnectivity() const;
-};
-
-/**
- * @brief Neighbor search over block layers. For now only supports searching over const layers.
- */
-template <typename BlockT>
-struct BlockNeighborSearch : public NeighborSearch {
-  BlockNeighborSearch(const Layer<BlockT>& layer, size_t connectivity);
-  virtual ~BlockNeighborSearch() = default;
-
-  /**
-   * @brief Get pointers to all allocated neighbor blocks of a given block.
-   * @param block_index The index of the block to find neighbors for.
-   * @param include_self Whether to include the block itself in the list of neighbors.
-   */
-  std::vector<const BlockT*> neighborBlocks(const BlockIndex& block_index,
-                                            const bool include_self = false) const;
-
-  // TODO(lschmid): In the future support a non-const version of this that can also allocated
-  // neighbor blocks.
-
- protected:
-  const Layer<BlockT>& layer_;
-};
-
-/**
- * @brief Neighbor search over voxel layers. For now only supports searching over const layers.
- */
-template <typename BlockT>
-struct VoxelNeighborSearch : public NeighborSearch {
-  using VoxelType = typename BlockT::VoxelType;
-
-  VoxelNeighborSearch(const VoxelLayer<BlockT>& layer, size_t connectivity);
-
-  virtual ~VoxelNeighborSearch() = default;
-
-  /**
-   * @brief Get the global voxel indices of all neighbors of a given voxel.
-   * @param index The global voxel index of the voxel to find neighbors for.
-   * @param include_self Whether to include the voxel itself in the list of neighbors.
-   */
-  GlobalIndices neighborIndices(const GlobalIndex& index, const bool include_self = false) const {
-    return NeighborSearch::neighborIndices(index, include_self);
-  }
-
-  /**
-   * @brief Get the indices of all neighbors of a given voxel.
-   * @param key The key of the voxel to find neighbors for.
-   * @param include_self Whether to include the voxel itself in the list of neighbors.
-   */
-  std::vector<VoxelKey> neighborKeys(const VoxelKey& key, const bool include_self = false) const;
-
-  /**
-   * @brief Get pointers to all allocated neighbor voxels of a given voxel.
-   * @param index The global voxel index of the voxel to find neighbors for.
-   * @param include_self Whether to include the voxel itself in the list of neighbors.
-   */
-  std::vector<const VoxelType*> neighborVoxels(const GlobalIndex& index,
-                                               const bool include_self = false) const;
-
-  /**
-   * @brief Get pointers to all allocated neighbor voxels of a given voxel.
-   * @param key The key of the voxel to find neighbors for.
-   * @param include_self Whether to include the voxel itself in the list of neighbors.
-   */
-  std::vector<const VoxelType*> neighborVoxels(const VoxelKey& key,
-                                               const bool include_self = false) const {
-    return neighborVoxels(globalIndexFromKey(key, layer_.voxels_per_side), include_self);
-  }
-
-  // TODO(lschmid): In the future support a non-const version of this that can also allocated
-  // neighbor voxel blocks.
-
- protected:
-  const VoxelLayer<BlockT>& layer_;
 };
 
 }  // namespace spatial_hash

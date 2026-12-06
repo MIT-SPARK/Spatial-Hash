@@ -34,7 +34,20 @@
  * -------------------------------------------------------------------------- */
 #include "spatial_hash/grid.h"
 
+#include <stdexcept>
+#include <string>
+
 namespace spatial_hash {
+
+namespace detail {
+float inverseVoxelSize(float voxel_size) {
+  if (!std::isfinite(voxel_size) || voxel_size <= 0.0f) {
+    throw std::domain_error("invalid voxel size: " + std::to_string(voxel_size));
+  }
+
+  return 1.f / voxel_size;
+}
+}  // namespace detail
 
 BlockIndex blockIndexFromGlobalIndex(const GlobalIndex& global_index,
                                      const size_t voxels_per_side) {

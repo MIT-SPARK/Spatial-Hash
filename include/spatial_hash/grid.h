@@ -34,12 +34,14 @@
  * -------------------------------------------------------------------------- */
 #pragma once
 #include <cmath>
-#include <stdexcept>
-#include <string>
 
 #include "spatial_hash/types.h"
 
 namespace spatial_hash {
+
+namespace detail {
+float inverseVoxelSize(float voxel_size);
+}  // namespace detail
 
 /**
  * @brief Compute the grid index from a coordinate point.
@@ -139,11 +141,8 @@ struct Grid {
    * @brief Construct a grid with a fixed resolution.
    * @param voxel_size The width of a cell.
    */
-  explicit Grid(const float voxel_size) : voxel_size(voxel_size), voxel_size_inv(1.f / voxel_size) {
-    if (!std::isfinite(voxel_size) || voxel_size <= 0.0f) {
-      throw std::domain_error("invalid voxel size: " + std::to_string(voxel_size));
-    }
-  }
+  explicit Grid(const float voxel_size)
+      : voxel_size(voxel_size), voxel_size_inv(detail::inverseVoxelSize(voxel_size)) {}
 
   Grid(const Grid& other) : voxel_size(other.voxel_size), voxel_size_inv(other.voxel_size_inv) {}
 
