@@ -97,6 +97,23 @@ TEST(Grid, GlobalIndices) {
             globalIndexFromLocalIndices(BlockIndex(1, 1, 1), VoxelIndex(0, 0, 0), 16));
 }
 
+TEST(Grid, NegativeGlobalIndices) {
+  EXPECT_EQ(BlockIndex(-1, -1, -2), blockIndexFromGlobalIndex({-1, -16, -17}, 16));
+  EXPECT_EQ(VoxelIndex(15, 0, 15), localIndexFromGlobalIndex({-1, -16, -17}, 16));
+
+  EXPECT_EQ(BlockIndex(-1, -1, -2), blockIndexFromGlobalIndex({-1, -10, -11}, 10));
+  EXPECT_EQ(VoxelIndex(9, 0, 9), localIndexFromGlobalIndex({-1, -10, -11}, 10));
+  EXPECT_EQ(GlobalIndex(-1, -10, -11), globalIndexFromLocalIndices({-1, -1, -2}, {9, 0, 9}, 10));
+  EXPECT_EQ(VoxelKey(BlockIndex(-1, -1, -2), VoxelIndex(9, 0, 9)),
+            keyFromGlobalIndex({-1, -10, -11}, 10));
+}
+
+TEST(Grid, GlobalIndexLimits) {
+  const GlobalIndex index(std::numeric_limits<int>::min(), std::numeric_limits<int>::max(), 0);
+  EXPECT_EQ(BlockIndex(-214748365, 214748364, 0), blockIndexFromGlobalIndex(index, 10));
+  EXPECT_EQ(VoxelIndex(2, 7, 0), localIndexFromGlobalIndex(index, 10));
+}
+
 TEST(Grid, Positions) {
   // Test conversion between index and 3D position.
   const float voxel_size = 0.1;
