@@ -79,16 +79,16 @@ Point originPointFromIndex(const IndexT& index, const float voxel_size) {
 }
 
 /**
- * @brief Compute the block index using floor division of a global voxel index.
+ * @brief Compute the block index from a global voxel index.
  * @param global_index The global voxel index.
- * @param voxels_per_side A positive block size representable as int.
+ * @param voxels_per_side The number of voxels per side of a block.
  */
 BlockIndex blockIndexFromGlobalIndex(const GlobalIndex& global_index, const size_t voxels_per_side);
 
 /**
- * @brief Compute the local voxel index in [0, voxels_per_side) from a global index.
+ * @brief Compute the local voxel index within a block from a global voxel index.
  * @param global_index The global voxel index.
- * @param voxels_per_side A positive block size representable as int.
+ * @param voxels_per_side The number of voxels per side of a block.
  */
 VoxelIndex localIndexFromGlobalIndex(const GlobalIndex& global_index, const size_t voxels_per_side);
 
@@ -111,7 +111,7 @@ GlobalIndex globalIndexFromKey(const VoxelKey& key, const size_t voxels_per_side
 /**
  * @brief Compute the voxel key from a global voxel index.
  * @param global_index The global voxel index.
- * @param voxels_per_side A positive block size representable as int.
+ * @param voxels_per_side The number of voxels per side of a block.
  */
 VoxelKey keyFromGlobalIndex(const GlobalIndex& global_index, const size_t voxels_per_side);
 
