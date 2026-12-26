@@ -62,15 +62,13 @@ struct IndexHash {
  * @brief Hash function for long indices.
  */
 struct LongIndexHash {
-  // 2097152 (2^21) is the maximum number to fill a 64-bit integer. Afterwards, collisions will
-  // occur through overflow.
-  static constexpr uint64_t s1 = 2097152ULL;
-  static constexpr uint64_t s2 = s1 * s1;
+  // 2097152 is the maximum number to fill a 64-bit integer. Afterwards, collisions will occur
+  // through overflow.
+  static constexpr int64_t s1 = 2097152;
+  static constexpr int64_t s2 = s1 * s1;
 
-  size_t operator()(const LongIndex& index) const noexcept {
-    return static_cast<size_t>(static_cast<uint64_t>(index.x()) +
-                               (static_cast<uint64_t>(index.y()) << 21) +
-                               (static_cast<uint64_t>(index.z()) << 42));
+  int64_t operator()(const LongIndex& index) const {
+    return index.x() + index.y() * s1 + index.z() * s2;
   }
 };
 
