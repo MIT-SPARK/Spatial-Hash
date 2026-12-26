@@ -68,15 +68,19 @@ VoxelKey keyFromGlobalIndex(const GlobalIndex& global_index, const size_t voxels
 }
 
 VoxelIndex voxelIndexFromLinearIndex(const size_t linear_index, const size_t voxels_per_side) {
-  int rem = linear_index;
-  VoxelIndex result;
-  std::div_t div_temp = std::div(rem, voxels_per_side * voxels_per_side);
-  rem = div_temp.rem;
-  result.z() = div_temp.quot;
-  div_temp = std::div(rem, voxels_per_side);
-  result.y() = div_temp.quot;
-  result.x() = div_temp.rem;
-  return result;
+  if (voxels_per_side != 0 && (voxels_per_side & (voxels_per_side - 1)) == 0) {
+    const unsigned shift = static_cast<unsigned>(__builtin_ctzll(voxels_per_side));
+    const size_t mask = voxels_per_side - 1;
+    return VoxelIndex(static_cast<int>(linear_index & mask),
+                      static_cast<int>((linear_index >> shift) & mask),
+                      static_cast<int>(linear_index >> (shift * 2)));
+  }
+  const size_t vps_sq = voxels_per_side * voxels_per_side;
+  const size_t z = linear_index / vps_sq;
+  const size_t rem = linear_index - z * vps_sq;
+  const size_t y = rem / voxels_per_side;
+  const size_t x = rem - y * voxels_per_side;
+  return VoxelIndex(static_cast<int>(x), static_cast<int>(y), static_cast<int>(z));
 }
 
 size_t linearIndexFromVoxelIndex(const VoxelIndex& index, const size_t voxels_per_side) {
