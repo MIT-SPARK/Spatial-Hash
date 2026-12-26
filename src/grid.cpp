@@ -34,7 +34,26 @@
  * -------------------------------------------------------------------------- */
 #include "spatial_hash/grid.h"
 
+#include <cstdint>
+
 namespace spatial_hash {
+
+namespace {
+
+size_t countTrailingZeros(size_t value) {
+#if defined(__GNUC__) || defined(__clang__)
+  return static_cast<size_t>(__builtin_ctzll(static_cast<uint64_t>(value)));
+#else
+  size_t count = 0;
+  while ((value & 1) == 0) {
+    value >>= 1;
+    ++count;
+  }
+  return count;
+#endif
+}
+
+}  // namespace
 
 BlockIndex blockIndexFromGlobalIndex(const GlobalIndex& global_index,
                                      const size_t voxels_per_side) {
@@ -68,15 +87,19 @@ VoxelKey keyFromGlobalIndex(const GlobalIndex& global_index, const size_t voxels
 }
 
 VoxelIndex voxelIndexFromLinearIndex(const size_t linear_index, const size_t voxels_per_side) {
-  int rem = linear_index;
-  VoxelIndex result;
-  std::div_t div_temp = std::div(rem, voxels_per_side * voxels_per_side);
-  rem = div_temp.rem;
-  result.z() = div_temp.quot;
-  div_temp = std::div(rem, voxels_per_side);
-  result.y() = div_temp.quot;
-  result.x() = div_temp.rem;
-  return result;
+  if (voxels_per_side != 0 && (voxels_per_side & (voxels_per_side - 1)) == 0) {
+    const size_t shift = countTrailingZeros(voxels_per_side);
+    const size_t mask = voxels_per_side - 1;
+    const size_t yz = linear_index >> shift;
+    return VoxelIndex(static_cast<int>(linear_index & mask),
+                      static_cast<int>(yz & mask),
+                      static_cast<int>(yz >> shift));
+  }
+  const size_t yz = linear_index / voxels_per_side;
+  const size_t x = linear_index - yz * voxels_per_side;
+  const size_t z = yz / voxels_per_side;
+  const size_t y = yz - z * voxels_per_side;
+  return VoxelIndex(static_cast<int>(x), static_cast<int>(y), static_cast<int>(z));
 }
 
 size_t linearIndexFromVoxelIndex(const VoxelIndex& index, const size_t voxels_per_side) {

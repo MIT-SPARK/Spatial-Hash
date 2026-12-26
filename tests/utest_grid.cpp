@@ -64,6 +64,26 @@ TEST(Grid, LinearIndices) {
   linear_index = 2 + 3 * voxel_per_side + 4 * voxel_per_side * voxel_per_side;
   EXPECT_EQ(voxel_index, voxelIndexFromLinearIndex(linear_index, voxel_per_side));
   EXPECT_EQ(linear_index, linearIndexFromVoxelIndex(voxel_index, voxel_per_side));
+
+  // Exhaustive round-trip across power-of-two and non-power-of-two side lengths.
+  for (const size_t vps :
+       {size_t{1}, size_t{2}, size_t{3}, size_t{4}, size_t{5}, size_t{8}, size_t{10}}) {
+    for (size_t z = 0; z < vps; ++z) {
+      for (size_t y = 0; y < vps; ++y) {
+        for (size_t x = 0; x < vps; ++x) {
+          const VoxelIndex expected(static_cast<int>(x), static_cast<int>(y), static_cast<int>(z));
+          const size_t lin = linearIndexFromVoxelIndex(expected, vps);
+          EXPECT_EQ(expected, voxelIndexFromLinearIndex(lin, vps));
+        }
+      }
+    }
+  }
+
+  // Large power-of-two side lengths where 2 * log2(vps) >= width(size_t) must not trigger shift UB.
+  const size_t half_width_pow2 = size_t{1} << (sizeof(size_t) * 4);
+  EXPECT_EQ(VoxelIndex(42, 0, 0), voxelIndexFromLinearIndex(42, half_width_pow2));
+  EXPECT_EQ(VoxelIndex(7, 3, 0),
+            voxelIndexFromLinearIndex(3 * half_width_pow2 + 7, half_width_pow2));
 }
 
 TEST(Grid, GlobalIndices) {
